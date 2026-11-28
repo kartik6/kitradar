@@ -82,6 +82,18 @@ test('DotPe continues after a failed route and marks stale 404s partial', async 
   assert.deepEqual(result.products.map((p) => p.externalId), ['2']);
 });
 
+test('DotPe reads product routes behind a showroom path prefix', async () => {
+  mock.method(globalThis, 'fetch', async (url) => {
+    if (url === source.baseUrl) return new Response('{"buildId":"abc"}');
+    if (url.endsWith('.xml')) return new Response('<loc>https://showroom.dotpe.in/temporary-123/product/7/seven</loc>');
+    assert.equal(url, `${source.baseUrl}/_next/data/abc/product/7/seven.json`);
+    return json({ pageProps: { product: { id: 7, name: 'Seven', price: '100' } } });
+  });
+  const result = await fetchDotPe(source);
+  assert.equal(result.complete, true);
+  assert.deepEqual(result.products.map((p) => p.externalId), ['7']);
+});
+
 async function withWorkerEnv(run) {
   const dir = await mkdtemp(join(tmpdir(), 'kitradar-test-'));
   const previous = { ...process.env };

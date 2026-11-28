@@ -37,11 +37,13 @@ public class SitemapProductParser {
 
     private java.util.Optional<ProductLocation> location(String url) {
         URI uri = URI.create(url.trim());
-        String[] parts = uri.getRawPath().split("/");
-        if (parts.length < 4 || !"product".equals(parts[1])) {
+        List<String> parts = List.of(uri.getRawPath().split("/"));
+        // DotPe can prefix product routes with a showroom path, for example /temporary-123/product/{id}/{slug}.
+        int product = parts.indexOf("product");
+        if (product < 0 || parts.size() < product + 3) {
             return java.util.Optional.empty();
         }
-        return java.util.Optional.of(new ProductLocation(parts[2], parts[3]));
+        return java.util.Optional.of(new ProductLocation(parts.get(product + 1), parts.get(product + 2)));
     }
 
     public record ProductLocation(String id, String slug) {

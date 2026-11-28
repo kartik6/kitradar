@@ -18,7 +18,7 @@ class DotPeMapperTest {
         DotPeProductsResponse response = objectMapper.readValue(
                 new ClassPathResource("fixtures/dotpe/product.json").getInputStream(), DotPeProductsResponse.class);
 
-        RawProduct product = mapper.map(response.pageProps().product(), "https://www.goalthread.co.in");
+        RawProduct product = mapper.map(response.pageProps().product(), "https://www.goalthread.in");
 
         assertThat(product.externalId()).isEqualTo("33190335");
         assertThat(product.category()).isEqualTo("FAN VERSION");

@@ -270,6 +270,8 @@ export async function fetchDotPe(source) {
   const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)]
     .map((match) => new URL(match[1].trim()))
     .map((url) => url.pathname.split("/").filter(Boolean))
+    // DotPe can prefix product routes with a showroom path, for example /temporary-123/product/{id}/{slug}.
+    .map((parts) => parts.slice(parts.indexOf("product")))
     .filter((parts) => parts.length >= 3 && parts[0] === "product")
     .map((parts) => ({ id: parts[1], slug: parts[2] }));
   console.log(`${source.slug}: DotPe sitemap has ${locations.length} product routes`);

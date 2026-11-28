@@ -51,7 +51,7 @@ Deliberately excluded to keep v0 shippable. Each is a candidate for v1.
 
 | Store | Domain | Platform | Approx. products |
 |---|---|---|---|
-| Goal Thread | `www.goalthread.co.in` | DotPe | ~359 |
+| Goal Thread | `www.goalthread.in` | DotPe | ~359 |
 | Full Time Store | `fulltimestore.in` | Shopify | ~508 |
 | The Football Frenzy | `www.thefootballfrenzy.com` | Shopify | ~660 |
 
