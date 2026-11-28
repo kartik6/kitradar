@@ -278,6 +278,7 @@ export async function fetchDotPe(source) {
 
   const products = [];
   const issues = [];
+  let removedCount = 0;
   const startedAt = Date.now();
   let consecutiveFailures = 0;
   for (const [index, location] of locations.entries()) {
@@ -296,16 +297,26 @@ export async function fetchDotPe(source) {
       products.push(mapDotPeProduct(product, baseUrl));
       consecutiveFailures = 0;
     } catch (error) {
-      issues.push(`route ${location.id}: ${describeError(error)}`);
-      // Stale sitemap routes are common; preserve their previous data without tripping the outage breaker.
-      if (error.status !== 404) consecutiveFailures += 1;
-      else consecutiveFailures = 0;
+      if (error.status === 404) {
+        // The route returned 404 with the old and a fresh build ID, so the retailer removed the product.
+        // The sitemap still lists it. Omit it so a complete import can delist it.
+        removedCount += 1;
+        consecutiveFailures = 0;
+      } else {
+        issues.push(`route ${location.id}: ${describeError(error)}`);
+        consecutiveFailures += 1;
+      }
     }
     const completed = index + 1;
     if (completed % 25 === 0 || completed === locations.length) {
       console.log(`${source.slug}: DotPe processed ${completed}/${locations.length} routes`);
     }
     await pause(250);
+  }
+  if (removedCount > 0) console.log(`${source.slug}: DotPe skipped ${removedCount} removed product routes`);
+  // A broken site can return 404 for every route. Never let that delist most of the catalogue.
+  if (removedCount > locations.length / 2) {
+    issues.push(`${removedCount}/${locations.length} routes returned 404; treating the catalogue as incomplete`);
   }
   return catalogue(products, issues);
 }

@@ -70,16 +70,47 @@ test('incomplete WooCommerce variations preserve existing variable products', as
   assert.deepEqual(result.products.map((p) => p.externalId), ['2']);
 });
 
-test('DotPe continues after a failed route and marks stale 404s partial', async () => {
+function dotPeSitemap(ids) {
+  return new Response(ids.map((id) => `<loc>https://retailer.test/product/${id}/p${id}</loc>`).join(''));
+}
+
+test('DotPe omits routes that stay 404 after a fresh build ID and stays complete', async () => {
+  let buildIdRequests = 0;
+  mock.method(globalThis, 'fetch', async (url) => {
+    if (url === source.baseUrl) { buildIdRequests += 1; return new Response('{"buildId":"abc"}'); }
+    if (url.endsWith('.xml')) return dotPeSitemap([1, 2, 3]);
+    if (url.includes('/product/1/')) return json({}, 404);
+    const id = Number(url.match(/product\/(\d+)\//)[1]);
+    return json({ pageProps: { product: { id, name: `P${id}`, price: '100' } } });
+  });
+  const result = await fetchDotPe(source);
+  assert.equal(result.complete, true);
+  assert.equal(buildIdRequests, 2);
+  assert.deepEqual(result.products.map((p) => p.externalId), ['2', '3']);
+});
+
+test('DotPe continues after a non-404 error and marks the catalogue partial', async () => {
   mock.method(globalThis, 'fetch', async (url) => {
     if (url === source.baseUrl) return new Response('{"buildId":"abc"}');
-    if (url.endsWith('.xml')) return new Response('<loc>https://retailer.test/product/1/one</loc><loc>https://retailer.test/product/2/two</loc>');
-    if (url.includes('/1/')) return json({}, 404);
+    if (url.endsWith('.xml')) return dotPeSitemap([1, 2]);
+    if (url.includes('/product/1/')) return json({}, 400);
     return json({ pageProps: { product: { id: 2, name: 'Two', price: '100' } } });
   });
   const result = await fetchDotPe(source);
   assert.equal(result.complete, false);
   assert.deepEqual(result.products.map((p) => p.externalId), ['2']);
+});
+
+test('DotPe marks the catalogue partial when most routes return 404', async () => {
+  mock.method(globalThis, 'fetch', async (url) => {
+    if (url === source.baseUrl) return new Response('{"buildId":"abc"}');
+    if (url.endsWith('.xml')) return dotPeSitemap([1, 2, 3]);
+    if (!url.includes('/product/3/')) return json({}, 404);
+    return json({ pageProps: { product: { id: 3, name: 'Three', price: '100' } } });
+  });
+  const result = await fetchDotPe(source);
+  assert.equal(result.complete, false);
+  assert.deepEqual(result.products.map((p) => p.externalId), ['3']);
 });
 
 test('DotPe reads product routes behind a showroom path prefix', async () => {
